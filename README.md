@@ -23,6 +23,13 @@ npm run dev     # screen on http://localhost:5173, API on :8750
 npm test        # server tests
 ```
 
+**Service key (optional).** Other services (callers other than Energia Power's
+staff, e.g. ebroker) can use `/api/split`, `/api/merge`, `/api/organize` and
+`/api/export` with an HS256 bearer token signed with `SERVICE_JWT_SECRET`
+(claims `sub`, `iat`, `exp`; at most 15 minutes). It must differ from
+`JWT_SECRET`, so a service can never create staff sessions. Service tokens get
+403 on everything else.
+
 `npm run dev` skips sign-in unless `JWT_SECRET` is set. To test real sign-in,
 set `JWT_SECRET` (same value as energia-app) and `ENERGIA_APP_URL` (e.g.
 `http://localhost:3000`) before starting.
@@ -36,7 +43,7 @@ set `JWT_SECRET` (same value as energia-app) and `ENERGIA_APP_URL` (e.g.
 | GET | `/api/redact/patterns` | Pattern list (SSN, phone, email, long numbers) |
 | POST | `/api/text/remove` | Deletes the original words in `regions` before edited text is drawn (Save uses it) |
 | POST | `/api/split` | `parts` [{name, pages: [0-based…]}] or [{name, start, end}] (inclusive) → one part: PDF, several: ZIP |
-| POST | `/api/merge` | Several `files` → one PDF |
+| POST | `/api/merge` | Several `files` (PDF, JPG or PNG; each image becomes a page) → one PDF |
 | POST | `/api/organize` | `pages` [{source, rotate}] → reorder, rotate, delete, extract |
 | POST | `/api/export` | Text as `txt`, `docx`, `html`, `md`, `json` or `rtf` (OCR for scanned pages) |
 | POST | `/api/auth/login` | Signs in through energia-app, sets the session cookie |

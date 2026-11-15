@@ -210,3 +210,74 @@ def test_export_named_after_the_file(client):
     res = client.post("/api/export", files=pdf_file(pdf, "Acme bill.pdf"), data={"format": "txt"})
     assert res.status_code == 200
     assert "Acme%20bill.txt" in res.headers["content-disposition"]
+
+
+# --- service tokens (SERVICE_JWT_SECRET) ---------------------------------------
+
+
+@pytest.fixture
+def with_service(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    monkeypatch.delenv("AUTH_DISABLED", raising=False)
+    monkeypatch.setenv("JWT_SECRET", "test-secret")
+    monkeypatch.setenv("SERVICE_JWT_SECRET", "service-secret")
+    from app.main import app
+
+    return TestClient(app)
+
+
+def service_token(secret="service-secret", life=300, **claims):
+    now = int(time.time())
+    return jwt.encode({"sub": "ebroker-service", "iat": now, "exp": now + life, **claims}, secret, algorithm="HS256")
+
+
+def test_service_token_uses_page_tools_only(with_service):
+    from conftest import make_pdf
+
+    pdf = make_pdf([((72, 72), "Page {n}")], pages=3)
+    headers = {"Authorization": f"Bearer {service_token()}"}
+    res = with_service.post(
+        "/api/split",
+        headers=headers,
+        files={"file": ("p.pdf", pdf, "application/pdf")},
+        data={"parts": json.dumps([{"name": "b.pdf", "pages": [2, 0]}])},
+    )
+    assert res.status_code == 200 and res.content.startswith(b"%PDF")
+    assert "Page 3" in page_text(res.content, 0)
+    assert with_service.get("/api/auth/me", headers=headers).status_code == 403
+    assert with_service.get("/api/drive/files", headers=headers).status_code == 403
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [service_token(secret="other"), service_token(life=3600), service_token(exp=int(time.time()) - 5)],
+)
+def test_bad_service_tokens(with_service, bad):
+    assert with_service.get("/api/auth/me", headers={"Authorization": f"Bearer {bad}"}).status_code == 401
+
+
+def test_service_key_off_by_default(secured):
+    assert secured.post("/api/merge", headers={"Authorization": f"Bearer {service_token()}"}).status_code == 401
+
+
+def test_staff_tokens_still_work_with_service_key(with_service):
+    assert with_service.get("/api/auth/me", headers={"Authorization": f"Bearer {token()}"}).status_code == 200
+
+
+def test_merge_images_and_pdf(client):
+    pix = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 40, 60), False)
+    pix.clear_with(200)
+    png = pix.tobytes("png")
+    jpg = pix.tobytes("jpg")
+    pdf = make_pdf([((72, 72), "Page {n}")], pages=1)
+    res = client.post(
+        "/api/merge",
+        files=[("files", ("a.pdf", pdf, "application/pdf")), ("files", ("b.png", png, "image/png")), ("files", ("c.jpg", jpg, "image/jpeg"))],
+    )
+    assert res.status_code == 200
+    doc = pymupdf.open(stream=res.content, filetype="pdf")
+    assert doc.page_count == 3
+    doc.close()
+    bad = client.post("/api/merge", files=[("files", ("x.txt", b"hello", "text/plain"))])
+    assert bad.status_code == 400

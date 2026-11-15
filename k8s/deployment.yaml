@@ -26,6 +26,14 @@ spec:
             secretKeyRef:
               name: pdf-edit-secrets
               key: JWT_SECRET
+        # Optional: lets other services (ebroker) use the page tools with
+        # short-lived tokens. Absent key = feature off.
+        - name: SERVICE_JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: pdf-edit-secrets
+              key: SERVICE_JWT_SECRET
+              optional: true
         # Sign-in requests go to energia-app inside the cluster.
         - name: ENERGIA_APP_URL
           value: http://energia.default.svc.cluster.local

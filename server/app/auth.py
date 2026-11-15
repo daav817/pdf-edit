@@ -13,6 +13,10 @@ Settings (environment):
   ENERGIA_APP_URL  energia-app base URL, e.g. http://energia-app.energia.svc
   AUTH_DISABLED=1  local development only: skip sign-in
   COOKIE_SECURE=1  mark the session cookie Secure (behind HTTPS)
+  SERVICE_JWT_SECRET  optional, a different value from JWT_SECRET: lets other
+                   services (callers other than Energia Power's staff, e.g.
+                   ebroker) use the page tools with short-lived tokens signed
+                   with it. Service tokens never open staff features.
 """
 
 from __future__ import annotations
@@ -62,6 +66,29 @@ def verify_token(token: str) -> User:
     return User(id=str(claims["sub"]), org=str(claims.get("org", "")), role=str(claims.get("role", "")))
 
 
+# Page tools a service token may call; everything else (Drive, sign-in info) is staff-only.
+SERVICE_PATHS = frozenset({"/api/split", "/api/merge", "/api/organize", "/api/export"})
+SERVICE_MAX_LIFETIME = 15 * 60  # seconds between iat and exp
+
+
+def _service_secret() -> str:
+    return os.environ.get("SERVICE_JWT_SECRET", "").strip()
+
+
+def verify_service_token(token: str) -> User | None:
+    """A token signed with SERVICE_JWT_SECRET, or None when it is not one."""
+    secret = _service_secret()
+    if not secret:
+        return None
+    try:
+        claims = jwt.decode(token, secret, algorithms=["HS256"], options={"require": ["sub", "exp", "iat"]})
+    except jwt.PyJWTError:
+        return None
+    if int(claims["exp"]) - int(claims["iat"]) > SERVICE_MAX_LIFETIME:
+        raise HTTPException(401, "Service token lives too long.")
+    return User(id=f"service:{claims['sub']}", org="", role="service")
+
+
 def _token_from(request: Request) -> str | None:
     header = request.headers.get("authorization", "")
     if header.lower().startswith("bearer "):
@@ -81,6 +108,11 @@ def require_user(request: Request) -> User:
     token = _token_from(request)
     if not token:
         raise HTTPException(401, "Sign in required.")
+    service = verify_service_token(token)
+    if service:
+        if request.url.path not in SERVICE_PATHS:
+            raise HTTPException(403, "Service tokens may only use the page tools.")
+        return service
     return verify_token(token)
 
 

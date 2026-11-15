@@ -107,13 +107,33 @@ def split(pdf_bytes: bytes, parts: list[SplitPart]) -> tuple[bytes, str, str]:
         src.close()
 
 
+def file_kind(data: bytes) -> str | None:
+    """pdf, png or jpg by magic bytes; None for anything else."""
+    if data.startswith(b"%PDF"):
+        return "pdf"
+    if data.startswith(bytes([0x89]) + b"PNG"):
+        return "png"
+    if data.startswith(bytes([0xFF, 0xD8, 0xFF])):
+        return "jpg"
+    return None
+
+
 def merge(pdfs: list[bytes]) -> bytes:
+    """Join PDFs and images (JPG/PNG, one page each, e.g. photos of one bill) in the order given."""
     if not pdfs:
         raise ValueError("No files given.")
     out = pymupdf.open()
     try:
         for data in pdfs:
-            src = pymupdf.open(stream=data, filetype="pdf")
+            kind = file_kind(data)
+            if kind is None:
+                raise ValueError("Only PDF, JPG and PNG files can be merged.")
+            if kind == "pdf":
+                src = pymupdf.open(stream=data, filetype="pdf")
+            else:
+                img = pymupdf.open(stream=data, filetype=kind)
+                src = pymupdf.open("pdf", img.convert_to_pdf())
+                img.close()
             out.insert_pdf(src)
             src.close()
         return out.tobytes(garbage=3, deflate=True)

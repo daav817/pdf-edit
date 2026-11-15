@@ -39,6 +39,16 @@ async def read_pdf(file: UploadFile) -> bytes:
     return data
 
 
+async def read_pdf_or_image(file: UploadFile) -> bytes:
+    """Merge also takes JPG/PNG pages (e.g. photos of a bill)."""
+    data = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(413, f"File is larger than {MAX_UPLOAD_BYTES // (1024 * 1024)} MB.")
+    if pages.file_kind(data) is None:
+        raise HTTPException(400, f"{file.filename or 'File'} is not a PDF, JPG or PNG.")
+    return data
+
+
 def parse_json(raw: str, model, field: str):
     try:
         return TypeAdapter(model).validate_json(raw)
@@ -189,7 +199,7 @@ async def split(_user: User, file: UploadFile = File(...), parts: str = Form(...
 
 @app.post("/api/merge")
 async def merge(_user: User, files: list[UploadFile] = File(...)):
-    datas = [await read_pdf(f) for f in files]
+    datas = [await read_pdf_or_image(f) for f in files]
     return download(pages.merge(datas), "application/pdf", "merged.pdf")
 
 
