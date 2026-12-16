@@ -7,4 +7,4 @@ resources:
   - demo.yaml
 images:
   - name: ghcr.io/daav817/pdf-edit
-    newTag: "0.1.0.12"
+    newTag: "0.1.0.13"
