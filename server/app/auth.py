@@ -30,6 +30,8 @@ from dataclasses import dataclass
 import jwt
 from fastapi import HTTPException, Request, Response
 
+from app.demo import demo_mode
+
 SESSION_COOKIE = "pdfedit_session"
 
 
@@ -103,6 +105,8 @@ def session_token(request: Request) -> str | None:
 
 def require_user(request: Request) -> User:
     """FastAPI dependency for every protected route."""
+    if demo_mode():
+        return User(id="demo", org="demo", role="demo")
     if auth_disabled():
         return User(id="dev", org="dev", role="dev")
     token = _token_from(request)

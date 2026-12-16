@@ -1478,3 +1478,43 @@ body {
 .name-zip .split-part-name {
   width: 13rem;
 }
+
+/* --- public demo (html[data-demo], set by AuthGate) ------------------------ */
+
+html:not([data-demo]) .demo-only,
+html[data-demo] .drive-only {
+  display: none !important;
+}
+
+.demo-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.demo-app {
+  flex: 1;
+  min-height: 0;
+}
+
+.demo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  margin: 0;
+  padding: 0.45rem 1rem;
+  background: #fff4cc;
+  color: #3d2f00;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.demo-links {
+  display: flex;
+  gap: 1rem;
+}
+
+.demo-bar a {
+  color: #0a4a8f;
+}

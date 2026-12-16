@@ -101,7 +101,7 @@ export function MainMenu({
           </label>
           <button
             type="button"
-            className="main-menu-item"
+            className="main-menu-item drive-only"
             role="menuitem"
             onClick={() => {
               setOpen(false);
@@ -170,7 +170,7 @@ export function MainMenu({
               </button>
               <button
                 type="button"
-                className="btn"
+                className="btn drive-only"
                 onClick={() => {
                   setOpen(false);
                   onSaveDrive();

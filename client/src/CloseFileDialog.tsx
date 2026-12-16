@@ -74,7 +74,7 @@ export function CloseFileDialog({
           </button>
           <button
             type="button"
-            className="btn"
+            className="btn drive-only"
             onClick={onSaveToDriveAndClose}
             disabled={saving}
             title="Save into a Google Drive folder, then close"

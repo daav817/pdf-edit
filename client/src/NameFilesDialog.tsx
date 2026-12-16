@@ -335,7 +335,7 @@ export function NameFilesDialog({ files, startKey, onName, zip, onClose, onCompu
             <button type="button" className="btn btn-primary" disabled={hasDuplicates} onClick={onComputer}>
               Save to this computer…
             </button>
-            <button type="button" className="btn btn-primary" disabled={hasDuplicates} onClick={onDrive}>
+            <button type="button" className="btn btn-primary drive-only" disabled={hasDuplicates} onClick={onDrive}>
               Save to Google Drive…
             </button>
           </div>

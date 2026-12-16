@@ -242,7 +242,7 @@ export function MergeScreen({
         </label>
         <button
           type="button"
-          className="btn btn-sm"
+          className="btn btn-sm drive-only"
           onClick={() => setDriveOpen(true)}
           disabled={adding}
           title="Add files from your Google Drive"
@@ -330,7 +330,7 @@ export function MergeScreen({
                   onChange={onInput}
                 />
               </label>
-              <button type="button" className="btn btn-primary" onClick={() => setDriveOpen(true)}>
+              <button type="button" className="btn btn-primary drive-only" onClick={() => setDriveOpen(true)}>
                 From Google Drive…
               </button>
             </div>

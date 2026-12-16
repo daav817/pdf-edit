@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
-from app import auth, drive, export, pages, redact, textedit
+from app import auth, demo, drive, export, pages, redact, textedit
 from app.coords import NormRect
 
 MAX_UPLOAD_BYTES = int(os.environ.get("MAX_UPLOAD_MB", "100")) * 1024 * 1024
@@ -26,6 +26,7 @@ STATIC_DIR = Path(
 )
 
 app = FastAPI(title="pdf-edit", version="0.1.0")
+app.add_middleware(demo.DemoLimits)  # does nothing unless DEMO_MODE=1
 
 User = Annotated[auth.User, Depends(auth.require_user)]
 
@@ -36,6 +37,7 @@ async def read_pdf(file: UploadFile) -> bytes:
         raise HTTPException(413, f"File is larger than {MAX_UPLOAD_BYTES // (1024 * 1024)} MB.")
     if not data.startswith(b"%PDF"):
         raise HTTPException(400, f"{file.filename or 'File'} is not a PDF.")
+    demo.check_pages(data)
     return data
 
 
@@ -46,6 +48,7 @@ async def read_pdf_or_image(file: UploadFile) -> bytes:
         raise HTTPException(413, f"File is larger than {MAX_UPLOAD_BYTES // (1024 * 1024)} MB.")
     if pages.file_kind(data) is None:
         raise HTTPException(400, f"{file.filename or 'File'} is not a PDF, JPG or PNG.")
+    demo.check_pages(data)
     return data
 
 
@@ -132,7 +135,14 @@ def drive_download(request: Request, _user: User, file_id: str):
 
 @app.get("/api/auth/me")
 def me(user: User):
-    return {"id": user.id, "org": user.org, "role": user.role, "authDisabled": auth.auth_disabled()}
+    body = {"id": user.id, "org": user.org, "role": user.role, "authDisabled": auth.auth_disabled()}
+    if demo.demo_mode():
+        body["demo"] = {
+            "source": demo.SOURCE_URL,
+            "maxPages": demo.MAX_PAGES,
+            "maxMb": demo.MAX_REQUEST_BYTES // (1024 * 1024),
+        }
+    return body
 
 
 # --- redact -----------------------------------------------------------------

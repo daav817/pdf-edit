@@ -1,0 +1,99 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pdf-demo
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pdf-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: pdf-demo }
+  template:
+    metadata:
+      labels: { app: pdf-demo }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+              - { key: kubernetes.io/hostname, operator: In, values: [worker-01] }
+      containers:
+      - name: pdf-demo
+        image: ghcr.io/daav817/pdf-edit
+        env:
+        - { name: DEMO_MODE, value: "1" }
+        - { name: MAX_UPLOAD_MB, value: "20" }
+        ports:
+        - { name: http, containerPort: 8000 }
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: { drop: ["ALL"] }
+        resources:
+          requests: { cpu: 50m, memory: 192Mi }
+          limits: { cpu: "1", memory: 768Mi }
+        readinessProbe:
+          httpGet: { path: /api/health, port: http }
+          periodSeconds: 10
+          timeoutSeconds: 5
+        # Patient on purpose: reading a scanned PDF can keep the server busy for a while.
+        livenessProbe:
+          httpGet: { path: /api/health, port: http }
+          periodSeconds: 30
+          timeoutSeconds: 10
+          failureThreshold: 6
+        volumeMounts:
+        - { name: tmp, mountPath: /tmp }
+      volumes:
+      - name: tmp
+        emptyDir: { medium: Memory, sizeLimit: 128Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pdf-demo
+spec:
+  selector: { app: pdf-demo }
+  ports:
+  - { name: http, port: 80, targetPort: http }
+---
+# In only through Traefik; nothing here can open a connection out.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: pdf-demo
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels: { kubernetes.io/metadata.name: traefik }
+    ports:
+    - { protocol: TCP, port: 8000 }
+  egress: []
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: pdf-demo
+spec:
+  ingressClassName: traefik
+  rules:
+  - host: pdf-demo.energiapower.llc
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service: { name: pdf-demo, port: { name: http } }

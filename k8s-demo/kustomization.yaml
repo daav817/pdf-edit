@@ -1,0 +1,10 @@
+# Public demo (pdf-demo.energiapower.llc), linked from the showcase site. Separate from the
+# staff app in k8s/: no sign-in secrets, no Google Drive, no way to reach other apps.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: pdf-demo
+resources:
+  - demo.yaml
+images:
+  - name: ghcr.io/daav817/pdf-edit
+    newTag: "0.1.0.12"

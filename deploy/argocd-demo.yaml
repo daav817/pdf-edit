@@ -1,0 +1,24 @@
+# Argo CD app for the public demo. Applied once by hand:
+#   kubectl apply -f deploy/argocd-demo.yaml
+# After that Argo CD keeps the cluster matching k8s-demo/ on main; the GitHub
+# Actions build pins each new image tag there.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: pdf-demo
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/daav817/pdf-edit.git
+    targetRevision: main
+    path: k8s-demo
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: pdf-demo
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

@@ -1,5 +1,8 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 
+/** Sent by the server only in the public demo. */
+type Demo = { source: string; maxPages: number; maxMb: number };
+
 type Status = "checking" | "signed-in" | "signed-out";
 
 type Props = {
@@ -10,6 +13,7 @@ type Props = {
 export function AuthGate({ children }: Props) {
   const [status, setStatus] = useState<Status>("checking");
   const [authDisabled, setAuthDisabled] = useState(false);
+  const [demo, setDemo] = useState<Demo | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -23,7 +27,12 @@ export function AuthGate({ children }: Props) {
           setStatus("signed-out");
           return;
         }
-        const me = (await res.json()) as { authDisabled?: boolean };
+        const me = (await res.json()) as { authDisabled?: boolean; demo?: Demo };
+        if (me.demo) {
+          setDemo(me.demo);
+          // index.css hides the Google Drive buttons and shows the sample file button.
+          document.documentElement.dataset.demo = "1";
+        }
         setAuthDisabled(Boolean(me.authDisabled));
         setStatus("signed-in");
       })
@@ -60,6 +69,26 @@ export function AuthGate({ children }: Props) {
   };
 
   if (status === "checking") return null;
+
+  if (status === "signed-in" && demo) {
+    return (
+      <div className="demo-shell">
+        <p className="demo-bar">
+          <span>
+            <strong>Public demo.</strong> Please don&apos;t upload confidential files. Files are processed in memory
+            and not kept. Up to {demo.maxMb} MB and {demo.maxPages} pages.
+          </span>
+          <span className="demo-links">
+            <a href="https://showcase.energiapower.llc/apps/pdf-edit">About this project</a>
+            <a href={demo.source} target="_blank" rel="noopener noreferrer">
+              Source code (AGPL-3.0)
+            </a>
+          </span>
+        </p>
+        <div className="demo-app">{children(undefined)}</div>
+      </div>
+    );
+  }
 
   if (status === "signed-in") {
     return <>{children(authDisabled ? undefined : signOut)}</>;

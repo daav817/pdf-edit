@@ -720,6 +720,13 @@ export default function App({ onSignOut }: Props) {
     setCopiedClip(null);
   };
 
+  /** Public demo: a made-up agreement to try the tools on. */
+  const openSample = async () => {
+    const res = await fetch("/sample-agreement.pdf");
+    if (!res.ok) return;
+    await openFile(new File([await res.blob()], "sample-agreement.pdf", { type: "application/pdf" }));
+  };
+
   /** Unload the document and return to the empty start screen. */
   const closeDocument = () => {
     resetPageUiState();
@@ -1248,8 +1255,11 @@ export default function App({ onSignOut }: Props) {
                   onChange={onFileInput}
                 />
               </label>
-              <button type="button" className="btn btn-primary" onClick={() => setDrivePickerOpen(true)}>
+              <button type="button" className="btn btn-primary drive-only" onClick={() => setDrivePickerOpen(true)}>
                 From Google Drive…
+              </button>
+              <button type="button" className="btn btn-primary demo-only" onClick={() => void openSample()}>
+                Open a sample PDF
               </button>
             </div>
             <button

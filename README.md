@@ -6,6 +6,17 @@ pdf-redact and pdf-split. Staff sign in with their energia-app account.
 
 Plan and phases: the "pdf-edit — Combined PDF Tool Plan" doc.
 
+## Public demo
+
+`DEMO_MODE=1` runs the same image without sign-in or Google Drive, with limits on upload size,
+pages and requests (`server/app/demo.py`). `k8s-demo/` deploys it to its own namespace with no
+secrets and no outbound network access.
+
+## License
+
+Copyright (C) 2026 David Gregory. Licensed under the GNU Affero General Public License v3.0
+([LICENSE](LICENSE)), as required by PyMuPDF, which does the PDF work.
+
 ## Layout
 
 - `client/` — React + PDF.js screen (Vite), started from pdf-viewer
@@ -69,5 +80,5 @@ kubectl apply -k k8s
 ```
 
 The Deployment reads `JWT_SECRET` from the existing `energia-secrets` secret and
-signs in through the `energia` service. It is reachable on the home network at
-`https://pdf.192.168.1.243.nip.io`; no Cloudflare tunnel route points to it.
+signs in through the `energia` service. Staff reach it
+through a Cloudflare tunnel.
